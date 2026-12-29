@@ -7,13 +7,14 @@ import phonenumbers
 from bs4 import BeautifulSoup
 
 from app.config import CONTACT_PATHS, EMAIL_PATTERN, scrape_semaphore
+from app.security.ssrf_guard import SSRFBlocked, safe_get
 
 
 async def _scrape_page(client: httpx.AsyncClient, url: str) -> dict:
     page_start = time.perf_counter()
     page_result = {"emails": [], "phones": [], "source": None}
     try:
-        response = await client.get(url)
+        response = await safe_get(client, url)
         page_elapsed = time.perf_counter() - page_start
         if response.status_code != 200:
             print(f"[scrape] {url} -> HTTP {response.status_code}, skipping ({page_elapsed:.2f}s)")
@@ -41,6 +42,8 @@ async def _scrape_page(client: httpx.AsyncClient, url: str) -> dict:
         page_result["source"] = str(response.url)
     except httpx.HTTPError as exc:
         print(f"[scrape] {url} -> request failed: {exc} ({time.perf_counter() - page_start:.2f}s)")
+    except SSRFBlocked as exc:
+        print(f"[scrape] {url} -> blocked: {exc} ({time.perf_counter() - page_start:.2f}s)")
     return page_result
 
 
@@ -51,7 +54,7 @@ async def scrape_contacts(website: str) -> dict:
 
     async with scrape_semaphore:
         print(f"[scrape] crawling {website}")
-        async with httpx.AsyncClient(timeout=8, follow_redirects=True, headers=headers) as client:
+        async with httpx.AsyncClient(timeout=8, follow_redirects=False, headers=headers) as client:
             urls = [urljoin(website.rstrip("/") + "/", path.lstrip("/")) for path in CONTACT_PATHS]
             pages = await asyncio.gather(*(_scrape_page(client, url) for url in urls))
 

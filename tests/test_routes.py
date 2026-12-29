@@ -5,11 +5,9 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_emails_endpoint_reports_missing_api_key(monkeypatch):
-    monkeypatch.setattr("app.integrations.hunter.HUNTER_API_KEY", None)
+def test_emails_endpoint_is_removed():
     resp = client.get("/emails", params={"domain": "example.com"})
-    assert resp.status_code == 200
-    assert resp.json() == {"emails": [], "phone_numbers": [], "error": "HUNTER_API_KEY is not set"}
+    assert resp.status_code == 404
 
 
 def test_businesses_endpoint_returns_enriched_results(monkeypatch):
@@ -18,7 +16,8 @@ def test_businesses_endpoint_returns_enriched_results(monkeypatch):
     async def fake_search_places(business_name, location, limit):
         return [place]
 
-    async def fake_enrich(places):
+    async def fake_enrich(places, location):
+        assert location == "Pune"
         return [{"website": None, "domain_age": {"age_years": None}, "name": "Acme"}]
 
     monkeypatch.setattr("app.api.routes.businesses.search_places", fake_search_places)
@@ -39,7 +38,7 @@ def test_businesses_new_filters_by_domain_age(monkeypatch):
     async def fake_search_places(business_name, location, limit):
         return []
 
-    async def fake_enrich(places):
+    async def fake_enrich(places, location):
         return enriched
 
     monkeypatch.setattr("app.api.routes.businesses.search_places", fake_search_places)
