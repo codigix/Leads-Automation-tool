@@ -7,31 +7,54 @@ export const EMPTY_STORE = { leads: [], searches: [] }
 export function parseStore(json) {
   try {
     const store = JSON.parse(json)
-    if (Array.isArray(store?.leads) && Array.isArray(store?.searches)) return store
+    if (Array.isArray(store?.leads) && Array.isArray(store?.searches)) {
+      // Older versions kept every result without `savedAt`; one with a changed status was clearly in use.
+      const leads = store.leads.map((lead) => (lead.savedAt || lead.status === 'New' ? lead : { ...lead, savedAt: lead.statusAt }))
+      return { ...store, leads }
+    }
   } catch {
     // Unreadable data is treated as no data.
   }
   return EMPTY_STORE
 }
 
-// A business found again keeps its status and first-found date, and gets fresh details.
+export const savedLeads = (store) =>
+  store.leads.filter((lead) => lead.savedAt).sort((a, b) => a.savedAt.localeCompare(b.savedAt))
+
+export function latestResults(store) {
+  const ids = new Set(store.searches[0]?.ids)
+  return store.leads.filter((lead) => ids.has(lead.place_id))
+}
+
+// Saved leads (`savedAt` set) are kept and refreshed. Unsaved results last only until the next search.
 export function addSearch(store, { query, location }, results, at) {
-  const saved = new Map(store.leads.map((lead) => [lead.place_id, lead]))
+  const leads = new Map(savedLeads(store).map((lead) => [lead.place_id, lead]))
   const found = new Map(results.map((result) => [result.place_id, result]))
-  const addedIds = [...found.keys()].filter((id) => !saved.has(id))
+  const addedIds = [...found.keys()].filter((id) => !leads.has(id))
   for (const [id, { reviews, types, photo_count, manual_verification, ...details }] of found) {
-    const { status = 'New', statusAt = at, foundAt = at } = saved.get(id) ?? {}
-    saved.set(id, { ...details, source: 'Google Places', status, statusAt, foundAt })
+    const { status = 'New', statusAt, savedAt } = leads.get(id) ?? {}
+    leads.set(id, { ...details, source: 'Google Places', status, statusAt, savedAt })
   }
   const search = { at, query, location, ids: [...found.keys()], addedIds }
-  return { leads: [...saved.values()], searches: [search, ...store.searches].slice(0, MAX_SEARCHES) }
+  return { leads: [...leads.values()], searches: [search, ...store.searches].slice(0, MAX_SEARCHES) }
 }
 
-export function setLeadStatus(store, id, status, at) {
-  return { ...store, leads: store.leads.map((lead) => (lead.place_id === id ? { ...lead, status, statusAt: at } : lead)) }
-}
+const updateLeads = (store, ids, update) => ({
+  ...store,
+  leads: store.leads.map((lead) => (ids.includes(lead.place_id) ? { ...lead, ...update(lead) } : lead)),
+})
 
+export const saveLeads = (store, ids, at) => updateLeads(store, ids, (lead) => ({ savedAt: lead.savedAt ?? at }))
+
+// Tracking a status means keeping the lead, so this saves it too.
+export const setLeadStatus = (store, id, status, at) =>
+  updateLeads(store, [id], (lead) => ({ status, statusAt: at, savedAt: lead.savedAt ?? at }))
+
+// A lead from the latest search goes back to being an unsaved result.
 export function removeLead(store, id) {
+  if (store.searches[0]?.ids.includes(id)) {
+    return updateLeads(store, [id], () => ({ status: 'New', statusAt: undefined, savedAt: undefined }))
+  }
   return { ...store, leads: store.leads.filter((lead) => lead.place_id !== id) }
 }
 

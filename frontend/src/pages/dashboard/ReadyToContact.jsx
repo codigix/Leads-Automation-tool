@@ -23,7 +23,7 @@ export default function ReadyToContact() {
       action={<Link to="/leads" className={buttonClass('secondary')}>View all</Link>}
     >
       {ready.length === 0 ? (
-        <EmptyState icon={UserCheck} title="Nobody waiting">New leads with an email or phone appear here.</EmptyState>
+        <EmptyState icon={UserCheck} title="Nobody waiting">Saved leads with an email or phone appear here.</EmptyState>
       ) : (
         <ul className="divide-y divide-line">
           {ready.map(({ lead, email, phone }) => (

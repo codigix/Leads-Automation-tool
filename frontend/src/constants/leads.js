@@ -12,7 +12,6 @@ export const DOMAIN_STATUSES = ['New (<1 yr)', 'Growing (1-3 yrs)', 'Established
 // The API only searches Google Places, so the other sources cannot be used yet.
 export const SOURCES = [
   { name: 'Google Places', short: 'G', connected: true, color: 'bg-primary', about: 'Finds businesses, then adds emails, phones and domain age.' },
-  { name: 'IndiaMART', short: 'IM', connected: false, color: 'bg-pink', about: 'Supplier and manufacturer listings. Needs a backend integration.' },
   { name: 'Justdial', short: 'JD', connected: false, color: 'bg-olive', about: 'Local service listings. Needs a backend integration.' },
 ]
 

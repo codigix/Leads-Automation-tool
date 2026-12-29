@@ -11,12 +11,12 @@ export default function LeadsPage() {
   const search = useSearchParams()[0].get('q') ?? ''
   return (
     <>
-      <PageHeader title="Your leads" description="Every business you have discovered. Leads are saved in this browser only." />
+      <PageHeader title="Your leads" description="The businesses you saved. They are kept in this browser only." />
       {leads.length > 0 ? (
         <LeadsTable key={search} initialText={search} title="All leads" description="Update a status to track your progress" leads={leads.toReversed()} />
       ) : (
         <div className="rounded-xl border border-line bg-white pb-10 text-center">
-          <EmptyState icon={Users} title="No saved leads yet">Businesses you discover are saved here automatically.</EmptyState>
+          <EmptyState icon={Users} title="No saved leads yet">Search for businesses, then select Save on the ones you want to keep.</EmptyState>
           <Link to="/lead-generation" className={buttonClass()}>Discover Businesses</Link>
         </div>
       )}

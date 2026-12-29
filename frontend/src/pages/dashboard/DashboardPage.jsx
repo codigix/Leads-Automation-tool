@@ -19,7 +19,7 @@ export default function DashboardPage() {
   const { leads } = useLeads()
   const navigate = useNavigate()
 
-  const foundAt = (list) => list.map((lead) => lead.foundAt)
+  const savedAt = (list) => list.map((lead) => lead.savedAt)
   const withEmail = leads.filter((lead) => leadEmails(lead).length > 0)
   const withoutWebsite = leads.filter((lead) => !lead.website)
   const converted = leads.filter((lead) => lead.status === 'Converted')
@@ -33,24 +33,24 @@ export default function DashboardPage() {
       <DiscoveryForm onStart={() => navigate('/lead-generation')} />
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatCard icon={Building2} label="Saved leads" note={leads.length ? 'All searches' : 'No leads yet'} dates={foundAt(leads)} color="bg-primary" />
-        <StatCard icon={Mail} label="With email" note={share(withEmail.length)} dates={foundAt(withEmail)} color="bg-pink" />
-        <StatCard icon={GlobeOff} label="No website" note={share(withoutWebsite.length)} dates={foundAt(withoutWebsite)} color="bg-olive" />
+        <StatCard icon={Building2} label="Saved leads" note={leads.length ? 'In your list' : 'No leads yet'} dates={savedAt(leads)} color="bg-primary" />
+        <StatCard icon={Mail} label="With email" note={share(withEmail.length)} dates={savedAt(withEmail)} color="bg-pink" />
+        <StatCard icon={GlobeOff} label="No website" note={share(withoutWebsite.length)} dates={savedAt(withoutWebsite)} color="bg-olive" />
         <StatCard icon={Trophy} label="Converted" note={share(converted.length)} dates={converted.map((lead) => lead.statusAt)} color="bg-ink" />
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-3">
         <div className="min-w-0 space-y-5 xl:col-span-2">
-          <Panel title="Leads discovered" description="New leads per day, last 14 days">
+          <Panel title="Leads saved" description="Saved per day, last 14 days">
             {leads.length > 0 ? (
               <TrendChart
                 series={[
-                  { label: 'All leads', days: dailyCounts(foundAt(leads), 14), text: 'text-primary', dot: 'bg-primary' },
-                  { label: 'With email', days: dailyCounts(foundAt(withEmail), 14), text: 'text-pink', dot: 'bg-pink' },
+                  { label: 'All leads', days: dailyCounts(savedAt(leads), 14), text: 'text-primary', dot: 'bg-primary' },
+                  { label: 'With email', days: dailyCounts(savedAt(withEmail), 14), text: 'text-pink', dot: 'bg-pink' },
                 ]}
               />
             ) : (
-              <EmptyState icon={ChartLine} title="No leads to chart yet">New businesses will be counted here each day.</EmptyState>
+              <EmptyState icon={ChartLine} title="No leads to chart yet">Leads you save will be counted here each day.</EmptyState>
             )}
           </Panel>
           <RecentSearches />

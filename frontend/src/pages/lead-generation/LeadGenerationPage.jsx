@@ -1,5 +1,6 @@
-import { Radar, SearchX } from 'lucide-react'
+import { Bookmark, Radar, SearchX } from 'lucide-react'
 import Alert from '../../components/common/Alert.jsx'
+import Button from '../../components/common/Button.jsx'
 import EmptyState from '../../components/common/EmptyState.jsx'
 import PageHeader from '../../components/layout/PageHeader.jsx'
 import DiscoveryForm from '../../components/leads/DiscoveryForm.jsx'
@@ -24,7 +25,7 @@ function SourceCard({ name, short, color, connected, about }) {
 }
 
 function Results() {
-  const { leads, searches, loading, error } = useLeads()
+  const { results, searches, loading, error, save } = useLeads()
   const latest = searches[0]
 
   if (loading) {
@@ -60,15 +61,16 @@ function Results() {
       </div>
     )
   }
-  const ids = new Set(latest.ids)
   const added = new Set(latest.addedIds)
+  const unsaved = results.filter((lead) => !lead.savedAt).map((lead) => lead.place_id)
   return (
     <LeadsTable
       key={latest.at}
       title={title}
-      description={`Latest search: ${added.size} new, ${ids.size - added.size} already saved`}
-      leads={leads.filter((lead) => ids.has(lead.place_id))}
+      description={`${results.length - unsaved.length} of ${results.length} saved. Unsaved results are cleared by your next search.`}
+      leads={results}
       duplicateIds={new Set(latest.ids.filter((id) => !added.has(id)))}
+      action={unsaved.length > 0 && <Button icon={Bookmark} onClick={() => save(unsaved)}>Save all ({unsaved.length})</Button>}
     />
   )
 }
@@ -79,7 +81,7 @@ export default function LeadGenerationPage() {
     <>
       <PageHeader title="Discover businesses" description="Choose a category and location. Add a keyword to narrow the search." />
       <DiscoveryForm />
-      <ul className="grid gap-4 md:grid-cols-3">
+      <ul className="grid gap-4 md:grid-cols-2">
         {SOURCES.map((source) => <SourceCard key={source.name} {...source} />)}
       </ul>
       {error && <Alert>{error}</Alert>}

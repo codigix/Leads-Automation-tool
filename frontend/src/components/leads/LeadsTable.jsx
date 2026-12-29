@@ -1,6 +1,7 @@
-import { ChevronRight, Globe, Mail, Phone, Search, SearchX, Star } from 'lucide-react'
+import { Bookmark, ChevronRight, Globe, Mail, Phone, Search, SearchX, Star } from 'lucide-react'
 import { useState } from 'react'
 import { DOMAIN_STATUSES, LEAD_STATUSES } from '../../constants/leads.js'
+import { useLeads } from '../../context/LeadsContext.jsx'
 import { leadEmails, leadPhones } from '../../services/leads.js'
 import { filterLeads } from '../../utils/leadStore.js'
 import Button from '../common/Button.jsx'
@@ -25,7 +26,8 @@ function ContactLine({ icon: Icon, values, none }) {
 }
 
 // `duplicateIds` marks businesses that were already saved before the search being shown.
-export default function LeadsTable({ title, description, leads, duplicateIds, initialText = '' }) {
+export default function LeadsTable({ title, description, leads, duplicateIds, action, initialText = '' }) {
+  const { save } = useLeads()
   const [filters, setFilters] = useState({ text: initialText, status: '', domainStatus: '' })
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [selectedId, setSelectedId] = useState(null)
@@ -50,6 +52,7 @@ export default function LeadsTable({ title, description, leads, duplicateIds, in
         <div className="w-[calc(50%-0.375rem)] sm:w-44">
           <FilterSelect label="Domain age" allLabel="All domain ages" options={DOMAIN_STATUSES} value={filters.domainStatus} onChange={setFilter('domainStatus')} />
         </div>
+        {action}
       </div>
 
       {visible.length === 0 ? (
@@ -90,9 +93,9 @@ export default function LeadsTable({ title, description, leads, duplicateIds, in
                   </td>
                   <td className={cell}>
                     {lead.website && (
-                      <a href={lead.website} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 whitespace-nowrap underline-offset-4 hover:underline">
-                        <Globe size={14} aria-hidden="true" className="text-muted" />
-                        {lead.domain_age.domain || 'Website'}
+                      <a href={lead.website} target="_blank" rel="noreferrer" title={lead.website} className="flex items-center gap-1.5 whitespace-nowrap underline-offset-4 hover:underline">
+                        <Globe size={14} aria-hidden="true" className="shrink-0 text-muted" />
+                        <span className="max-w-44 truncate">{lead.domain_age.domain || 'Website'}</span>
                       </a>
                     )}
                     <span className="text-xs whitespace-nowrap text-muted">{lead.domain_age.status}</span>
@@ -110,7 +113,11 @@ export default function LeadsTable({ title, description, leads, duplicateIds, in
                       <span className="text-muted">None</span>
                     )}
                   </td>
-                  <td className={cell}><StatusSelect lead={lead} /></td>
+                  <td className={cell}>
+                    {lead.savedAt ? <StatusSelect lead={lead} /> : (
+                      <Button variant="secondary" icon={Bookmark} aria-label={`Save ${lead.name}`} onClick={() => save([lead.place_id])}>Save</Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

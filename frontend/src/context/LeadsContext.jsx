@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { searchLeads } from '../services/leads.js'
-import { addSearch, parseStore, removeLead, setLeadStatus } from '../utils/leadStore.js'
+import { addSearch, latestResults, parseStore, removeLead, savedLeads, saveLeads, setLeadStatus } from '../utils/leadStore.js'
 
 // shortcut: leads live in this browser only, move to an API when the backend can store them.
 const STORAGE_KEY = 'leads-automation'
@@ -46,11 +46,14 @@ export function LeadsProvider({ children }) {
   }
 
   const value = {
-    ...store,
+    leads: savedLeads(store),
+    results: latestResults(store),
+    searches: store.searches,
     loading,
     error,
     saveFailed,
     discover,
+    save: (ids) => setStore((current) => saveLeads(current, ids, new Date().toISOString())),
     setStatus: (id, status) => setStore((current) => setLeadStatus(current, id, status, new Date().toISOString())),
     remove: (id) => setStore((current) => removeLead(current, id)),
   }

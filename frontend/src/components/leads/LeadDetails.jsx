@@ -1,4 +1,4 @@
-import { CalendarClock, Clock, Globe, Mail, MapPin, Phone, Star, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarClock, Clock, Globe, Mail, MapPin, Phone, Star, Trash2 } from 'lucide-react'
 import { useLeads } from '../../context/LeadsContext.jsx'
 import { leadEmails, leadPhones } from '../../services/leads.js'
 import Button from '../common/Button.jsx'
@@ -21,7 +21,7 @@ function Row({ icon: Icon, label, children }) {
 }
 
 export default function LeadDetails({ lead, onClose }) {
-  const { remove } = useLeads()
+  const { remove, save } = useLeads()
   const emails = leadEmails(lead)
   const phones = leadPhones(lead)
 
@@ -39,7 +39,9 @@ export default function LeadDetails({ lead, onClose }) {
             <p className="text-xs text-muted">{lead.primary_type}</p>
           </div>
         </div>
-        <div className="mt-4"><StatusSelect lead={lead} /></div>
+        <div className="mt-4">
+          {lead.savedAt ? <StatusSelect lead={lead} /> : <Button icon={Bookmark} onClick={() => save([lead.place_id])}>Save lead</Button>}
+        </div>
       </div>
       <dl className="p-4">
         <Row icon={Mail} label="Email">
@@ -68,9 +70,11 @@ export default function LeadDetails({ lead, onClose }) {
           {lead.opening_hours?.map((day) => <span key={day} className="block">{day}</span>)}
         </Row>
       </dl>
-      <div className="px-6 pb-6">
-        <Button variant="secondary" icon={Trash2} onClick={handleRemove}>Remove lead</Button>
-      </div>
+      {lead.savedAt && (
+        <div className="px-6 pb-6">
+          <Button variant="secondary" icon={Trash2} onClick={handleRemove}>Remove lead</Button>
+        </div>
+      )}
     </Drawer>
   )
 }
