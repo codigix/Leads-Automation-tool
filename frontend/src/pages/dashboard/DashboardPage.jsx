@@ -58,13 +58,12 @@ export default function DashboardPage() {
         <div className="min-w-0 space-y-5">
           <PipelineCard leads={leads} conversionRate={conversionRate} />
           <ReadyToContact />
-          <Panel title="Lead sources" description="Where your leads came from">
+          <Panel title="Lead sources" description="Saved leads with details from each source">
             <BarList
-              items={SOURCES.map(({ name, color, connected }) => ({
+              items={SOURCES.map(({ name, color, provided }) => ({
                 label: name,
                 color,
-                count: leads.filter((lead) => lead.source === name).length,
-                note: connected ? undefined : 'Not connected',
+                count: leads.filter(provided).length,
               }))}
             />
           </Panel>

@@ -1,4 +1,4 @@
-import { Bookmark, CalendarClock, Clock, Globe, Mail, MapPin, Phone, Star, Trash2 } from 'lucide-react'
+import { BookOpen, Bookmark, CalendarClock, Clock, Globe, Mail, MapPin, Phone, Star, Trash2 } from 'lucide-react'
 import { useLeads } from '../../context/LeadsContext.jsx'
 import { leadEmails, leadPhones } from '../../services/leads.js'
 import Button from '../common/Button.jsx'
@@ -17,6 +17,30 @@ function Row({ icon: Icon, label, children }) {
       </dt>
       <dd className="min-w-0">{children || <span className="text-muted">Not available</span>}</dd>
     </div>
+  )
+}
+
+function JustdialInfo({ error, listing, possible = [] }) {
+  if (error) return <span className="text-muted">Lookup failed: {error}</span>
+  if (listing) {
+    return (
+      <>
+        <a href={listing.link} target="_blank" rel="noreferrer" className={`${link} underline`}>{listing.name}</a>
+        {listing.website && <a href={listing.website} target="_blank" rel="noreferrer" className={link}>{listing.website}</a>}
+        {listing.gst && <span className="block text-muted">GST {listing.gst}</span>}
+      </>
+    )
+  }
+  if (!possible.length) return <span className="text-muted">No listing found</span>
+  return (
+    <>
+      <span className="text-muted">No sure match. Possible listings:</span>
+      {possible.map((item) => (
+        <a key={item.link} href={item.link} target="_blank" rel="noreferrer" className={`${link} underline`}>
+          {item.name}{item.area && `, ${item.area}`}
+        </a>
+      ))}
+    </>
   )
 }
 
@@ -65,6 +89,7 @@ export default function LeadDetails({ lead, onClose }) {
             <a href={lead.google_maps_url} target="_blank" rel="noreferrer" className="block underline underline-offset-4">Open in Google Maps</a>
           )}
         </Row>
+        {lead.justdial && <Row icon={BookOpen} label="Justdial"><JustdialInfo {...lead.justdial} /></Row>}
         <Row icon={Star} label="Rating">{lead.rating && `${lead.rating} from ${lead.user_rating_count} reviews`}</Row>
         <Row icon={Clock} label="Hours">
           {lead.opening_hours?.map((day) => <span key={day} className="block">{day}</span>)}

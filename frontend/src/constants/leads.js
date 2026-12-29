@@ -9,10 +9,10 @@ export const LEAD_STATUSES = [
 // The values the API returns in domain_age.status.
 export const DOMAIN_STATUSES = ['New (<1 yr)', 'Growing (1-3 yrs)', 'Established (3+ yrs)', 'Unknown', 'No website']
 
-// The API only searches Google Places, so the other sources cannot be used yet.
+// Google Places finds the businesses; the API then looks some of them up on Justdial.
 export const SOURCES = [
-  { name: 'Google Places', short: 'G', connected: true, color: 'bg-primary', about: 'Finds businesses, then adds emails, phones and domain age.' },
-  { name: 'Justdial', short: 'JD', connected: false, color: 'bg-olive', about: 'Local service listings. Needs a backend integration.' },
+  { name: 'Google Places', short: 'G', color: 'bg-primary', about: 'Finds businesses, then adds emails, phones and domain age.', provided: () => true },
+  { name: 'Justdial', short: 'JD', color: 'bg-pink-deep', about: 'Adds contacts to businesses with no website or no contact details.', provided: (lead) => Boolean(lead.justdial?.listing) },
 ]
 
 export const CATEGORIES = ['Cafe', 'Restaurant', 'Hotel', 'Gym', 'Salon', 'Dentist', 'Clinic', 'School', 'Real estate agency', 'Interior designer', 'Manufacturer', 'Wholesaler', 'Software company', 'Travel agency']

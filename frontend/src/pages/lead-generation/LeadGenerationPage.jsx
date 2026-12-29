@@ -8,20 +8,26 @@ import LeadsTable from '../../components/leads/LeadsTable.jsx'
 import { SOURCES } from '../../constants/leads.js'
 import { useLeads } from '../../context/LeadsContext.jsx'
 
-function SourceCard({ name, short, color, connected, about }) {
+function SourceCard({ name, short, color, about, problem }) {
   return (
-    <li className={`relative overflow-hidden rounded-xl border p-4 transition-shadow duration-200 ${connected ? 'border-line bg-white shadow-xs hover:shadow-md' : 'border-dashed border-slate-300'}`}>
+    <li className="rounded-xl border border-line bg-white p-4 shadow-xs transition-shadow duration-200 hover:shadow-md">
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className={`grid size-9 place-items-center rounded-lg text-xs font-semibold ${connected ? `${color} text-white` : 'bg-slate-200 text-slate-700'}`}>{short}</span>
+        <span aria-hidden="true" className={`grid size-9 place-items-center rounded-lg text-xs font-semibold text-white ${color}`}>{short}</span>
         <h2 className="text-base font-medium">{name}</h2>
-        <span className={`ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${connected ? 'bg-green/10 text-green' : 'bg-slate-200/70 text-slate-700'}`}>
-          <span className={`size-1.5 rounded-full ${connected ? 'bg-green' : 'bg-slate-500'}`} />
-          {connected ? 'In use' : 'Not connected'}
+        <span className={`ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${problem ? 'bg-red/10 text-red' : 'bg-green/10 text-green'}`}>
+          <span className="size-1.5 rounded-full bg-current" />
+          {problem ? 'Lookup failed' : 'In use'}
         </span>
       </div>
-      <p className="mt-2.5 text-xs text-muted">{about}</p>
+      <p className="mt-2.5 text-xs text-muted">{problem || about}</p>
     </li>
   )
+}
+
+function justdialProblem(results) {
+  const lookedUp = results.filter((lead) => lead.justdial)
+  const failed = lookedUp.filter((lead) => lead.justdial.error)
+  return failed.length > 0 && `Failed for ${failed.length} of ${lookedUp.length} businesses in the latest search: ${failed[0].justdial.error}`
 }
 
 function Results() {
@@ -76,13 +82,13 @@ function Results() {
 }
 
 export default function LeadGenerationPage() {
-  const { error } = useLeads()
+  const { error, results } = useLeads()
   return (
     <>
       <PageHeader title="Discover businesses" description="Choose a category and location. Add a keyword to narrow the search." />
       <DiscoveryForm />
       <ul className="grid gap-4 md:grid-cols-2">
-        {SOURCES.map((source) => <SourceCard key={source.name} {...source} />)}
+        {SOURCES.map((source) => <SourceCard key={source.name} {...source} problem={source.name === 'Justdial' && justdialProblem(results)} />)}
       </ul>
       {error && <Alert>{error}</Alert>}
       <Results />

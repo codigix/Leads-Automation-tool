@@ -1,6 +1,6 @@
 import { Bookmark, ChevronRight, Globe, Mail, Phone, Search, SearchX, Star } from 'lucide-react'
 import { useState } from 'react'
-import { DOMAIN_STATUSES, LEAD_STATUSES } from '../../constants/leads.js'
+import { DOMAIN_STATUSES, LEAD_STATUSES, SOURCES } from '../../constants/leads.js'
 import { useLeads } from '../../context/LeadsContext.jsx'
 import { leadEmails, leadPhones } from '../../services/leads.js'
 import { filterLeads } from '../../utils/leadStore.js'
@@ -101,7 +101,11 @@ export default function LeadsTable({ title, description, leads, duplicateIds, ac
                     <span className="text-xs whitespace-nowrap text-muted">{lead.domain_age.status}</span>
                   </td>
                   <td className={cell}>
-                    <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium whitespace-nowrap text-primary">{lead.source}</span>
+                    <span className="flex flex-col items-start gap-1.5">
+                      {SOURCES.filter((source) => source.provided(lead)).map(({ name }) => (
+                        <span key={name} className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium whitespace-nowrap text-primary">{name}</span>
+                      ))}
+                    </span>
                   </td>
                   <td className={`whitespace-nowrap ${cell}`}>
                     {lead.rating ? (
