@@ -2,9 +2,13 @@ import re
 import time
 from datetime import datetime, timezone
 
-from app.config import CREATION_DATE_RE
+from app.config import CREATION_DATE_RE, DOMAIN_AGE_CACHE_SIZE, DOMAIN_AGE_CACHE_TTL
 from app.integrations.rdap import fetch_rdap
 from app.integrations.whois import whois_query
+from app.utils.cache import AsyncTTLCache
+from app.utils.domain_utils import is_shared_hosting_domain
+
+_cache = AsyncTTLCache("domain_age", DOMAIN_AGE_CACHE_TTL, DOMAIN_AGE_CACHE_SIZE)
 
 
 def parse_creation_date(text: str) -> str | None:
@@ -12,7 +16,34 @@ def parse_creation_date(text: str) -> str | None:
     return match.group(1).strip() if match else None
 
 
+def _unreliable_age(domain: str) -> dict:
+    return {
+        "domain": domain,
+        "registry_domain_id": None,
+        "domain_status": [],
+        "nameservers": [],
+        "registered_on": None,
+        "expires_on": None,
+        "updated_on": None,
+        "age_years": None,
+        "status": "Unknown",
+    }
+
+
 async def get_domain_age(domain: str) -> dict:
+    if is_shared_hosting_domain(domain):
+        print(f"[domain_age] {domain} is a shared-hosting/website-builder domain; its registration date "
+              f"belongs to the platform, not the business, so the age signal is unreliable and skipped")
+        return _unreliable_age(domain)
+
+    return await _cache.get_or_set(
+        domain.strip().lower(),
+        lambda: _lookup_domain_age(domain),
+        should_cache=lambda result: result["status"] != "Unknown",
+    )
+
+
+async def _lookup_domain_age(domain: str) -> dict:
     start = time.perf_counter()
     print(f"[domain_age] checking {domain}")
     created = None
