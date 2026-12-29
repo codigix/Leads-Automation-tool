@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/rubik';
+
+@theme {
+  --font-sans: 'Rubik Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #7558b8;
+  --color-pink: #ee7bb0;
+  /* Pink dark enough for text, or for white text on top. */
+  --color-pink-deep: #c23a7c;
+  --color-olive: #d0ca62;
+  --color-ink: #14212f;
+  --color-muted: #646b76;
+  --color-canvas: #f5f4fa;
+  --color-line: #e6e4ee;
+  --color-green: #14934f;
+  --color-red: #d02f2f;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink text-sm antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
