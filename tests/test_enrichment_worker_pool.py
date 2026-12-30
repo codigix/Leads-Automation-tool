@@ -19,7 +19,7 @@ def _patch_fast(monkeypatch, *, contacts=None, scrape=None, justdial_result=None
 
     justdial_calls = []
 
-    async def fake_find_business_details(name, city):
+    async def fake_find_business_details(name, city, **kwargs):
         justdial_calls.append((name, city))
         return justdial_result if justdial_result is not None else {"results": [], "error": None}
 
@@ -62,7 +62,7 @@ async def test_original_result_ordering_is_preserved(monkeypatch):
     async def fake_scrape_contacts(website):
         return {"emails": [], "phones": [], "sources": []}
 
-    async def fake_find_business_details(name, city):
+    async def fake_find_business_details(name, city, **kwargs):
         return {"results": [], "error": None}
 
     monkeypatch.setattr("app.services.business_enrichment.domain_age_service.get_domain_age", fake_get_domain_age)
@@ -145,7 +145,7 @@ async def test_provider_semaphores_remain_effective_under_worker_pool(monkeypatc
     active = 0
     max_active = 0
 
-    async def fake_find_business_details(name, city):
+    async def fake_find_business_details(name, city, **kwargs):
         nonlocal active, max_active
         async with config.justdial_semaphore:
             active += 1

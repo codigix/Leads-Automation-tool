@@ -13,7 +13,7 @@ def _patch_common(monkeypatch, *, contacts, scrape, justdial_result=None, justdi
 
     justdial_calls = []
 
-    async def fake_find_business_details(name, city):
+    async def fake_find_business_details(name, city, **kwargs):
         justdial_calls.append((name, city))
         if justdial_unavailable:
             # mirrors the real integration's fail-soft shape on exception
@@ -175,7 +175,7 @@ async def test_multiple_businesses_processed_correctly(monkeypatch):
 
     justdial_calls = []
 
-    async def fake_find_business_details(name, city):
+    async def fake_find_business_details(name, city, **kwargs):
         justdial_calls.append((name, city))
         return {"results": [{"name": name}], "error": None}
 

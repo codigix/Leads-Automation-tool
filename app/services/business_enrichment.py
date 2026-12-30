@@ -70,7 +70,7 @@ async def enrich_with_domain_age(places: list[dict], location: str | None = None
     stage_start = time.perf_counter()
     print("[enrich] looking up businesses on Justdial (no website, or no usable contacts found)...")
     justdial_factories = [
-        (lambda r=r: justdial.find_business_details(r["name"], location))
+        (lambda r=r: justdial.find_business_details(r["name"], location, phone=r["phone"], address=r["address"]))
         if r["name"] and location and (
             not r["website"]
             or (not _hunter_has_contacts(contact) and not _scrape_has_contacts(scrape))

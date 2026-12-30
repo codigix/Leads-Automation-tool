@@ -99,10 +99,15 @@ def test_businesses_new_search_pool_exceeding_limit(monkeypatch):
 # response structure + combined usage
 # ---------------------------------------------------------------------------
 
-def test_businesses_response_structure_unchanged(monkeypatch):
+def test_businesses_response_uses_structured_schema(monkeypatch):
     _patch(monkeypatch)
     resp = client.get("/businesses", params={"business_name": "cafe", "location": "Pune"})
-    assert resp.json() == {"results": [RESULT]}
+    result = resp.json()["results"][0]
+    assert result["business_name"] == "Acme"
+    assert result["website"] == {
+        "has_website": False, "url": None, "domain": None,
+        "domain_age_years": None, "domain_registered_on": None,
+    }
 
 
 def test_both_endpoints_work_within_limits(monkeypatch):

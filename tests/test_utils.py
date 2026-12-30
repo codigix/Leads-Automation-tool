@@ -29,4 +29,7 @@ def test_simplify_extracts_expected_fields():
     assert result["place_id"] == "abc123"
     assert result["name"] == "Acme Co"
     assert result["website"] == "https://acme.test"
-    assert result["reviews"] == [{"author": "Jane", "rating": 5, "text": "Great", "published": None}]
+    assert result["reviews"] == [{
+        "author": "Jane", "rating": 5, "text": "Great",
+        "published": None, "published_at": None, "review_url": None,
+    }]
