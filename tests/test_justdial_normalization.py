@@ -202,7 +202,7 @@ async def test_no_http_request_for_unresolved_location(monkeypatch):
     assert result["error"] is not None
 
 
-async def test_existing_ranking_still_applies_through_normalization(monkeypatch):
+async def test_normalization_still_applies_but_name_city_alone_needs_manual_verification(monkeypatch):
     nominatim_calls, justdial_calls = [], []
     monkeypatch.setattr(
         httpx.AsyncClient, "get",
@@ -213,8 +213,55 @@ async def test_existing_ranking_still_applies_through_normalization(monkeypatch)
         ),
     )
     result = await justdial.find_business_details("Nexus Software - Best IT Services in Pune", "Pune")
-    assert result["results"][0]["name"] == "Nexus Software"
+    assert justdial_calls == [{"name": "Nexus Software", "city": "Pune"}]  # SEO title still stripped before the lookup
     assert result["error"] is None
+    # No phone to compare and no address overlap: name+city alone cannot
+    # confirm identity, so nothing is attached.
+    assert result["status"] == "needs_manual_verification"
+    assert result["results"] == []
+    assert result["candidates"][0]["name"] == "Nexus Software"
+
+
+async def test_matching_phone_confirms_the_match_end_to_end(monkeypatch):
+    nominatim_calls, justdial_calls = [], []
+    monkeypatch.setattr(
+        httpx.AsyncClient, "get",
+        _dispatcher(
+            nominatim_calls, justdial_calls,
+            nominatim_items=_nominatim_items(_address("Pune")),
+            justdial_results=[{
+                "name": "Nexus Software", "address": {"city": "Pune"},
+                "contact": {"phone": "+919876543210"}, "is_verified": True,
+            }],
+        ),
+    )
+    result = await justdial.find_business_details(
+        "Nexus Software - Best IT Services in Pune", "Pune", phone="+919876543210",
+    )
+    assert result["error"] is None
+    assert result["status"] == "confirmed_same_business"
+    assert result["results"][0]["name"] == "Nexus Software"
+
+
+async def test_phone_mismatch_prevents_promotion_end_to_end(monkeypatch):
+    nominatim_calls, justdial_calls = [], []
+    monkeypatch.setattr(
+        httpx.AsyncClient, "get",
+        _dispatcher(
+            nominatim_calls, justdial_calls,
+            nominatim_items=_nominatim_items(_address("Pune")),
+            justdial_results=[
+                {"name": "Naomi Mfg", "address": {"city": "Pune"}, "contact": {"phone": "+911111111111"}},
+                {"name": "Naomi Mnf Co", "address": {"city": "Pune"}, "contact": {"phone": "+919876543210"}},
+            ],
+        ),
+    )
+    result = await justdial.find_business_details("Naomi Manufacturing", "Pune", phone="+919876543210")
+    assert result["error"] is None
+    # The better name match's phone contradicts Google's own phone for this
+    # business, so the weaker-name candidate whose phone actually matches
+    # wins instead.
+    assert result["results"][0]["name"] == "Naomi Mnf Co"
 
 
 async def test_justdial_http_failure_is_fail_soft(monkeypatch):

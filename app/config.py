@@ -54,3 +54,7 @@ JUSTDIAL_LOCATION_CACHE_SIZE = int(os.environ.get("JUSTDIAL_LOCATION_CACHE_SIZE"
 # memory and processing use per request.
 MAX_RESULTS_LIMIT = int(os.environ.get("MAX_RESULTS_LIMIT", 100))
 MAX_SEARCH_POOL_LIMIT = int(os.environ.get("MAX_SEARCH_POOL_LIMIT", 200))
+
+# A business counts as "new" for /businesses/new if it has no website, or its
+# website's domain is at most this many years old.
+NEW_BUSINESS_MAX_DOMAIN_AGE_YEARS = float(os.environ.get("NEW_BUSINESS_MAX_DOMAIN_AGE_YEARS", 3))

@@ -25,14 +25,19 @@ def test_businesses_endpoint_returns_enriched_results(monkeypatch):
 
     resp = client.get("/businesses", params={"business_name": "cafe", "location": "Pune"})
     assert resp.status_code == 200
-    assert resp.json() == {"results": [{"website": None, "domain_age": {"age_years": None}, "name": "Acme"}]}
+    result = resp.json()["results"][0]
+    assert result["business_name"] == "Acme"
+    assert result["website"]["has_website"] is False
 
 
 def test_businesses_new_filters_by_domain_age(monkeypatch):
     enriched = [
         {"website": None, "domain_age": {"age_years": None}, "name": "no-website"},
-        {"website": "https://a.test", "domain_age": {"age_years": 1.5}, "name": "one-to-two-years"},
-        {"website": "https://b.test", "domain_age": {"age_years": 5.0}, "name": "established"},
+        {"website": "https://a.test", "domain_age": {"age_years": 0.5}, "name": "brand-new"},
+        {"website": "https://b.test", "domain_age": {"age_years": 3.0}, "name": "at-cutoff"},
+        {"website": "https://c.test", "domain_age": {"age_years": None}, "name": "unknown-age"},
+        {"website": "https://d.test", "domain_age": {"age_years": 3.1}, "name": "just-over-cutoff"},
+        {"website": "https://e.test", "domain_age": {"age_years": 10.0}, "name": "established"},
     ]
 
     async def fake_search_places(business_name, location, limit):
@@ -46,5 +51,6 @@ def test_businesses_new_filters_by_domain_age(monkeypatch):
 
     resp = client.get("/businesses/new", params={"business_name": "cafe", "location": "Pune"})
     assert resp.status_code == 200
-    names = [r["name"] for r in resp.json()["results"]]
-    assert names == ["no-website", "one-to-two-years"]
+    names = [r["business_name"] for r in resp.json()["results"]]
+    assert names == ["no-website", "brand-new", "at-cutoff"]
+    assert all(r["lead_filter"]["matched"] is True for r in resp.json()["results"])
