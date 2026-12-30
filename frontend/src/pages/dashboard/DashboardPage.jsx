@@ -1,74 +1,54 @@
-import { Building2, ChartLine, GlobeOff, Mail, Trophy } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
-import EmptyState from '../../components/common/EmptyState.jsx'
-import Panel from '../../components/common/Panel.jsx'
-import BarList from '../../components/dashboard/BarList.jsx'
-import PipelineCard from '../../components/dashboard/PipelineCard.jsx'
+import { Bookmark, Building2, Globe, LoaderCircle, Mail, Phone, Trophy } from 'lucide-react'
+import Alert from '../../components/common/Alert.jsx'
 import StatCard from '../../components/dashboard/StatCard.jsx'
-import TrendChart from '../../components/dashboard/TrendChart.jsx'
-import PageHeader from '../../components/layout/PageHeader.jsx'
-import DiscoveryForm from '../../components/leads/DiscoveryForm.jsx'
-import { SOURCES } from '../../constants/leads.js'
 import { useLeads } from '../../context/LeadsContext.jsx'
-import { leadEmails } from '../../services/leads.js'
-import { dailyCounts } from '../../utils/leadStore.js'
-import ReadyToContact from './ReadyToContact.jsx'
-import RecentSearches from './RecentSearches.jsx'
+import { leadEmails, leadPhones } from '../../services/leads.js'
+import { foundDates } from '../../utils/dashboard.js'
+import Analytics from './Analytics.jsx'
+import QuickActions from './QuickActions.jsx'
+import RecentActivity from './RecentActivity.jsx'
+import RecentLeads from './RecentLeads.jsx'
+import WelcomeHeader from './WelcomeHeader.jsx'
 
 export default function DashboardPage() {
-  const { leads } = useLeads()
-  const navigate = useNavigate()
-
-  const savedAt = (list) => list.map((lead) => lead.savedAt)
-  const withEmail = leads.filter((lead) => leadEmails(lead).length > 0)
-  const withoutWebsite = leads.filter((lead) => !lead.website)
+  const { leads, searches, loading, error } = useLeads()
+  const found = foundDates(searches, leads)
   const converted = leads.filter((lead) => lead.status === 'Converted')
-  const conversionRate = leads.length ? Math.round((converted.length / leads.length) * 100) : 0
-
-  const share = (count) => (leads.length ? `${Math.round((count / leads.length) * 100)}% of leads` : 'No leads yet')
+  const savedAt = (list) => list.map((lead) => lead.savedAt)
+  const share = (list) => (leads.length ? `${Math.round((list.length / leads.length) * 100)}% of saved` : 'No leads yet')
+  const contactCard = (icon, label, has) => {
+    const list = leads.filter(has)
+    return <StatCard icon={icon} label={label} note={share(list)} dates={savedAt(list)} color="bg-primary" />
+  }
 
   return (
     <>
-      <PageHeader title="Find business leads" description="Search Google Places and collect emails, phones and domain age." />
-      <DiscoveryForm onStart={() => navigate('/lead-generation')} />
+      <WelcomeHeader />
+      {error && <Alert>{error}</Alert>}
+      {loading && (
+        <p role="status" className="flex items-center gap-2.5 rounded-xl border border-line bg-white px-4 py-3 shadow-xs">
+          <LoaderCircle size={17} aria-hidden="true" className="shrink-0 text-primary motion-safe:animate-spin" />
+          Discovering businesses. These numbers will update when the search finishes.
+        </p>
+      )}
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatCard icon={Building2} label="Saved leads" note={leads.length ? 'In your list' : 'No leads yet'} dates={savedAt(leads)} color="bg-primary" />
-        <StatCard icon={Mail} label="With email" note={share(withEmail.length)} dates={savedAt(withEmail)} color="bg-pink" />
-        <StatCard icon={GlobeOff} label="No website" note={share(withoutWebsite.length)} dates={savedAt(withoutWebsite)} color="bg-olive" />
-        <StatCard icon={Trophy} label="Converted" note={share(converted.length)} dates={converted.map((lead) => lead.statusAt)} color="bg-ink" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <StatCard icon={Building2} label="Total Leads" note={found.length ? 'Found in recent searches or saved' : 'No leads yet'} dates={found} color="bg-primary" />
+        <StatCard icon={Bookmark} label="Saved Leads" note={leads.length ? 'In your list' : 'No leads yet'} dates={savedAt(leads)} color="bg-pink" />
+        {contactCard(Mail, 'Leads With Email', (lead) => leadEmails(lead).length > 0)}
+        {contactCard(Phone, 'Leads With Phone', (lead) => leadPhones(lead).length > 0)}
+        {contactCard(Globe, 'Leads With Website', (lead) => lead.website)}
+        <StatCard icon={Trophy} label="Converted Leads" note={share(converted)} dates={converted.map((lead) => lead.statusAt)} color="bg-ink" />
       </div>
+
+      <Analytics leads={leads} found={found} />
 
       <div className="grid items-start gap-5 xl:grid-cols-3">
-        <div className="min-w-0 space-y-5 xl:col-span-2">
-          <Panel title="Leads saved" description="Saved per day, last 14 days">
-            {leads.length > 0 ? (
-              <TrendChart
-                series={[
-                  { label: 'All leads', days: dailyCounts(savedAt(leads), 14), text: 'text-primary', dot: 'bg-primary' },
-                  { label: 'With email', days: dailyCounts(savedAt(withEmail), 14), text: 'text-pink', dot: 'bg-pink' },
-                ]}
-              />
-            ) : (
-              <EmptyState icon={ChartLine} title="No leads to chart yet">Leads you save will be counted here each day.</EmptyState>
-            )}
-          </Panel>
-          <RecentSearches />
-        </div>
-        <div className="min-w-0 space-y-5">
-          <PipelineCard leads={leads} conversionRate={conversionRate} />
-          <ReadyToContact />
-          <Panel title="Lead sources" description="Saved leads with details from each source">
-            <BarList
-              items={SOURCES.map(({ name, color, provided }) => ({
-                label: name,
-                color,
-                count: leads.filter(provided).length,
-              }))}
-            />
-          </Panel>
-        </div>
+        <div className="min-w-0 xl:col-span-2"><RecentActivity searches={searches} leads={leads} /></div>
+        <QuickActions />
       </div>
+
+      <RecentLeads leads={leads} />
     </>
   )
 }

@@ -1,4 +1,5 @@
 import { Bookmark, Radar, SearchX } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import Alert from '../../components/common/Alert.jsx'
 import Button from '../../components/common/Button.jsx'
 import EmptyState from '../../components/common/EmptyState.jsx'
@@ -30,9 +31,8 @@ function justdialProblem(results) {
   return failed.length > 0 && `Failed for ${failed.length} of ${lookedUp.length} businesses in the latest search: ${failed[0].justdial.error}`
 }
 
-function Results() {
-  const { results, searches, loading, error, save } = useLeads()
-  const latest = searches[0]
+function Results({ latest, results }) {
+  const { loading, error, save } = useLeads()
 
   if (loading) {
     return (
@@ -73,7 +73,7 @@ function Results() {
     <LeadsTable
       key={latest.at}
       title={title}
-      description={`${results.length - unsaved.length} of ${results.length} saved. Unsaved results are cleared by your next search.`}
+      description={`${results.length - unsaved.length} of ${results.length} saved. Unsaved results disappear when you leave this page.`}
       leads={results}
       duplicateIds={new Set(latest.ids.filter((id) => !added.has(id)))}
       action={unsaved.length > 0 && <Button icon={Bookmark} onClick={() => save(unsaved)}>Save all ({unsaved.length})</Button>}
@@ -82,7 +82,17 @@ function Results() {
 }
 
 export default function LeadGenerationPage() {
-  const { error, results } = useLeads()
+  const { error, results: stored, searches, unseenAt, markSeen } = useLeads()
+  const newest = searches[0]
+  // A search from an earlier visit stays hidden, unless it finished while the user was on another page.
+  const [oldAt] = useState(newest?.at === unseenAt ? null : newest?.at)
+  const latest = newest?.at === oldAt ? undefined : newest
+  const results = latest ? stored : []
+
+  useEffect(() => {
+    if (unseenAt) markSeen()
+  }, [unseenAt, markSeen])
+
   return (
     <>
       <PageHeader title="Discover businesses" description="Choose a category and location. Add a keyword to narrow the search." />
@@ -91,7 +101,7 @@ export default function LeadGenerationPage() {
         {SOURCES.map((source) => <SourceCard key={source.name} {...source} problem={source.name === 'Justdial' && justdialProblem(results)} />)}
       </ul>
       {error && <Alert>{error}</Alert>}
-      <Results />
+      <Results latest={latest} results={results} />
     </>
   )
 }

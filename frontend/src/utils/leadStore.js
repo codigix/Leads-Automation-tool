@@ -35,7 +35,8 @@ export function addSearch(store, { query, location }, results, at) {
     const { status = 'New', statusAt, savedAt } = leads.get(id) ?? {}
     leads.set(id, { ...details, source: 'Google Places', status, statusAt, savedAt })
   }
-  const search = { at, query, location, ids: [...found.keys()], addedIds }
+  const contactCount = [...found.values()].filter((lead) => leadEmails(lead).length || leadPhones(lead).length).length
+  const search = { at, query, location, ids: [...found.keys()], addedIds, contactCount }
   return { leads: [...leads.values()], searches: [search, ...store.searches].slice(0, MAX_SEARCHES) }
 }
 
@@ -45,6 +46,18 @@ const updateLeads = (store, ids, update) => ({
 })
 
 export const saveLeads = (store, ids, at) => updateLeads(store, ids, (lead) => ({ savedAt: lead.savedAt ?? at }))
+
+// Leads that are already saved are left as they are.
+export function importLeads(store, imported, at) {
+  const leads = new Map(store.leads.map((lead) => [lead.place_id, lead]))
+  for (const lead of imported) {
+    const known = leads.get(lead.place_id)
+    if (known?.savedAt) continue
+    const { status } = lead
+    leads.set(lead.place_id, { ...lead, ...known, status, statusAt: status === 'New' ? undefined : at, savedAt: at })
+  }
+  return { ...store, leads: [...leads.values()] }
+}
 
 // Tracking a status means keeping the lead, so this saves it too.
 export const setLeadStatus = (store, id, status, at) =>

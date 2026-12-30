@@ -14,7 +14,7 @@ export default function PipelineCard({ leads, conversionRate }) {
   })
   return (
     <Panel title="Pipeline breakdown" description="Saved leads by status">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <ul className="space-y-2.5">
           {parts.map(({ value, color, count }) => (
             <li key={value} className="flex items-center gap-2.5 whitespace-nowrap text-muted">

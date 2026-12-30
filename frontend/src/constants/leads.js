@@ -11,7 +11,7 @@ export const DOMAIN_STATUSES = ['New (<1 yr)', 'Growing (1-3 yrs)', 'Established
 
 // Google Places finds the businesses; the API then looks some of them up on Justdial.
 export const SOURCES = [
-  { name: 'Google Places', short: 'G', color: 'bg-primary', about: 'Finds businesses, then adds emails, phones and domain age.', provided: () => true },
+  { name: 'Google Places', short: 'G', color: 'bg-primary', about: 'Finds businesses, then adds emails, phones and domain age.', provided: (lead) => lead.source !== 'Imported' },
   { name: 'Justdial', short: 'JD', color: 'bg-pink-deep', about: 'Adds contacts to businesses with no website or no contact details.', provided: (lead) => Boolean(lead.justdial?.listing) },
 ]
 

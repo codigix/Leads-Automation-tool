@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { leadEmails, leadPhones, searchLeads } from './leads.js'
+import { leadEmails, leadPhones, scrapeContacts, searchLeads } from './leads.js'
 
 const lead = {
   phone: '098765 43210',
@@ -31,4 +31,16 @@ test('picks the endpoint and reports API errors', async (t) => {
   await assert.rejects(searchLeads({}), /bad number/)
   fetchMock.mock.mockImplementation(async () => new Response('', { status: 500 }))
   await assert.rejects(searchLeads({}), /port 8000/)
+})
+
+test('finds contacts from any way of writing a domain', async (t) => {
+  const phones = [{ value: '+919876543210' }, { value: '+91 98765 43210' }, { value: '' }]
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({ emails: [{ value: '' }, { value: 'a@acme.in' }], phones, sources: ['x'] }))
+  for (const [text, domain] of [[' acme.in ', 'https://acme.in'], ['http://acme.in/contact?a=1', 'http://acme.in'], ['httpbin.org', 'https://httpbin.org']]) {
+    const found = await scrapeContacts(text)
+    assert.equal(fetchMock.mock.calls.at(-1).arguments[0], `/api/emails/scrape?${new URLSearchParams({ domain })}`)
+    assert.deepEqual([found.emails.length, found.phones.length, found.reached], [1, 1, true])
+  }
+  for (const text of ['', 'acme', 'two words.in', 'javascript:alert(1)']) await assert.rejects(scrapeContacts(text), /Enter a website domain/)
+  assert.equal(fetchMock.mock.callCount(), 3)
 })
