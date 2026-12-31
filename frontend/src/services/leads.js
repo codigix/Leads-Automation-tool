@@ -1,7 +1,7 @@
 import { SOURCES } from '../constants/leads.js'
 import { summarizeJustdial } from './justdial.js'
 
-async function getJson(path, params) {
+export async function getJson(path, params) {
   const response = await fetch(`${path}?${new URLSearchParams(params)}`)
   const body = await response.json().catch(() => null)
   if (!response.ok || !body) {
@@ -34,9 +34,9 @@ export async function scrapeContacts(text) {
 }
 
 // Reads the API's own description, so no paid Google or Hunter lookup is made.
-export async function isApiOnline() {
+export async function isApiOnline(path = '/api/openapi.json') {
   try {
-    const response = await fetch('/api/openapi.json', { signal: AbortSignal.timeout(5000) })
+    const response = await fetch(path, { signal: AbortSignal.timeout(5000) })
     return response.ok && Boolean((await response.json()).openapi)
   } catch {
     return false

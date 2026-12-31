@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/rubik';
+@import '@fontsource-variable/sora';
+@import '@fontsource-variable/dm-sans';
 
 @theme {
   --font-sans: 'Rubik Variable', ui-sans-serif, system-ui, sans-serif;
@@ -14,11 +16,30 @@
   --color-line: #e6e4ee;
   --color-green: #14934f;
   --color-red: #d02f2f;
+  --font-heading: 'Sora Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-navy: #0a2540;
+  --color-accent: #f97316;
+  --color-info: #0ea5e9;
 }
 
 @layer base {
   body {
     @apply bg-canvas text-ink text-sm antialiased;
+  }
+
+  /* The CRM pages share the theme names but have their own palette and font. */
+  .crm {
+    --color-primary: #c2560c;
+    --color-ink: #111827;
+    --color-muted: #64748b;
+    --color-canvas: #f7f9fc;
+    --color-line: #e5e7eb;
+    --color-green: #16a34a;
+    font-family: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .crm :is(h1, h2, h3) {
+    @apply font-heading font-semibold;
   }
 
   :focus-visible {
